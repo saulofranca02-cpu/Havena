@@ -1,4 +1,4 @@
-kimport streamlit as st
+import streamlit as st
 import google.generativeai as genai
 
 # Pega a chave dos Secrets, não fica exposta no código
