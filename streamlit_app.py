@@ -16,7 +16,7 @@ Lembra do que o Saulo fala e evolui a cada conversa.
 Responde curto e prático, estilo WhatsApp.
 """
 
-model = genai.GenerativeModel("gemini-1.5-flash", system_instruction=PERSONALIDADE)
+model = genai.GenerativeModel("gemini-2.5-flash", system_instruction=PERSONALIDADE)
 
 if "chat" not in st.session_state:
     st.session_state.chat = []
