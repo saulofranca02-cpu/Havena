@@ -6,7 +6,6 @@ st.set_page_config(page_title="Havena UP", page_icon="💜")
 st.markdown('<style>.stApp{background-color:#1a0b2e}.block-container{padding-top:10px !important;max-width:520px !important}h1,h3,p,span,b,label{color:white !important}header{visibility:hidden}</style>', unsafe_allow_html=True)
 st.markdown('<div style="background:#2d1b4e;padding:12px;border-radius:12px"><b>Havena UP</b><br><span style="color:#d8b4fe;font-size:12px">online - IA de verdade - modo formal</span></div>', unsafe_allow_html=True)
 
-# LÊ A CHAVE DO SECRET, CHEFE - NÃO PRECISA COLOCAR A CHAVE NO CÓDIGO
 try:
     API_KEY = st.secrets["GEMINI_API_KEY"]
 except:
@@ -23,8 +22,8 @@ def fala_havena(texto):
 
 def pergunta_ia(pergunta):
     if not API_KEY:
-        return "Chefe, a chave não foi encontrada no Secret. Confira em Settings > Secrets se está como GEMINI_API_KEY."
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={API_KEY}"
+        return "Chefe, a chave não foi encontrada no Secret."
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={API_KEY}"
     prompt = f"Você é a Havena, assistente formal do Chefe Saulo Franca, encanador. Responda sempre de forma formal, chamando ele de Chefe. Seja curta, direta, explique como encanador. Nunca fale 'lindo', nunca fale 'te amo'. Pergunta do Chefe: {pergunta}"
     try:
         r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=25)
@@ -32,7 +31,7 @@ def pergunta_ia(pergunta):
         if "candidates" in dados:
             return dados["candidates"][0]["content"]["parts"][0]["text"]
         else:
-            return f"Chefe, erro da IA: {dados}. Confira se a chave está certa."
+            return f"Chefe, erro da IA: {dados}"
     except Exception as e:
         return f"Chefe, deu erro. Erro: {e}"
 
