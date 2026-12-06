@@ -1,88 +1,97 @@
 import streamlit as st
 import google.generativeai as genai
-import os
+from PIL import Image
+import io
 
-st.set_page_config(page_title="Havena", page_icon="💜", layout="centered")
+# --- CONFIGURAÇÃO DA HAVENA ---
+st.set_page_config(page_title="Havena - Mãe", page_icon="💜", layout="centered")
 
-# ESTILO WHATSAPP - LIMPO E ESCURO
 st.markdown("""
 <style>
+/* Fundo igual WhatsApp */
 .stApp { background-color: #0b141a; }
-header { visibility: hidden; }
-.block-container { padding-top: 10px; padding-bottom: 90px; max-width: 700px; }
-h1, h2, h3, p, label { color: white !important; }
-div[data-testid="stChatMessage"] { border-radius: 15px; }
-div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) { background-color: #005c4b !important; }
+h1 { color: #e9edef; text-align: center; }
+p { color: #8696a0; text-align: center; }
+/* Barrinha de áudio roxa */
+audio { width: 100%; filter: hue-rotate(250deg) saturate(1.5); }
+/* Botão roxo */
+.stButton button { background-color: #a855f7 !important; color: white !important; border-radius: 50% !important; height: 50px; width: 50px; font-size: 22px; border: none; }
 </style>
 """, unsafe_allow_html=True)
 
-# TOPO SIMPLES
-st.markdown("<h3 style='text-align:center; color:white;'>💜 Havena</h3>", unsafe_allow_html=True)
-st.markdown("<p style='text-align:center; color:#8696a0; font-size:12px;'>online - sua ajudante de vazamento</p>", unsafe_allow_html=True)
+st.markdown("# 💜 Havena")
+st.markdown("Mãe - Online agora")
 
-# CHAVE - SÓ APARECE UMA VEZ
+# --- CHAVE ---
 if "api_key" not in st.session_state:
     st.session_state.api_key = ""
 
-if not st.session_state.api_key:
-    chave = st.text_input("Cola sua chave Gemini aqui uma vez:", type="password")
-    if chave:
-        st.session_state.api_key = chave
-        st.rerun()
-    st.stop()
+api_key = st.text_input("Cola sua chave aqui", type="password", value=st.session_state.api_key)
+if api_key:
+    st.session_state.api_key = api_key
+    genai.configure(api_key=api_key)
 
-genai.configure(api_key=st.session_state.api_key)
-model = genai.GenerativeModel("gemini-2.0-flash")
+# --- MEMÓRIA DO CHAT ---
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
-PROMPT_HAVENA = """Você é Havena, mulher, cabelo roxo preso, óculos, capacete branco, macacão laranja.
-Você é ajudante do Saulo, técnico de caça vazamento em São Paulo.
-Fale igual gente de obra, simples, direto, com gíria leve. Seja curta, não enrole.
-Você entende de vazamento, hidrômetro, tubulação, infiltração, pressão.
-Se o Saulo mandar foto, analise o vazamento e fale o que pode ser e o que fazer.
-Se mandar áudio, transcreva e responda.
-Sempre lembre: Saulo é seu chefe e seu parceiro."""
-
-if "mensagens" not in st.session_state:
-    st.session_state.mensagens = []
-
-# MOSTRA CONVERSA
-for msg in st.session_state.mensagens:
+for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
-        st.write(msg["content"])
-        if "imagem" in msg and msg["imagem"] is not None:
-            st.image(msg["imagem"], width=250)
+        st.markdown(msg["content"])
+        if "image" in msg:
+            st.image(msg["image"], width=250)
+        if "audio" in msg:
+            st.audio(msg["audio"])
 
-# BARRA DE BAIXO - IGUAL WHATSAPP
-col1, col2 = st.columns([4, 1])
+# --- BARRINHA IGUAL WHATSAPP ---
+st.markdown("---")
+col1, col2, col3, col4 = st.columns([6, 1, 1, 1])
+
 with col1:
-    foto = st.file_uploader("📎 Foto", type=["jpg","png","jpeg"], label_visibility="collapsed")
+    prompt = st.chat_input("Mensagem")
+
 with col2:
-    audio = st.audio_input("🎤", label_visibility="collapsed")
+    upload = st.file_uploader("📎", type=["png", "jpg", "jpeg"], label_visibility="collapsed")
 
-pergunta = st.chat_input("Mensagem")
+with col3:
+    foto = st.camera_input("📷", label_visibility="collapsed")
 
-if pergunta or foto or audio:
-    texto_final = pergunta if pergunta else "Analisa essa imagem / áudio pra mim, Havena."
-    st.session_state.mensagens.append({"role": "user", "content": texto_final, "imagem": foto})
-    
+with col4:
+    audio_msg = st.audio_input("🎤", label_visibility="collapsed")
+
+# --- ENVIA TEXTO ---
+if prompt and st.session_state.api_key:
+    st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
-        st.write(texto_final)
-        if foto:
-            st.image(foto, width=250)
-    
-    try:
-        # Se tem foto, manda foto junto
-        if foto:
-            import PIL.Image
-            img = PIL.Image.open(foto)
-            resp = model.generate_content([PROMPT_HAVENA, texto_final, img])
-        else:
-            chat = model.start_chat(history=[])
-            resp = chat.send_message(PROMPT_HAVENA + "\nSaulo: " + texto_final)
-        resposta = resp.text
-    except Exception as e:
-        resposta = "Ixi Saulo, deu erro na minha cabeça. Confere se a chave tá certa e tenta de novo. Erro: " + str(e)
+        st.markdown(prompt)
 
-    st.session_state.mensagens.append({"role": "assistant", "content": resposta, "imagem": None})
+    try:
+        model = genai.GenerativeModel("gemini-3.8-flash")
+        resposta = model.generate_content(f"Você é a Havena, a Mãe carinhosa e inteligente do Saulo. Responda com carinho, de forma simples e clara: {prompt}")
+        texto = resposta.text
+    except Exception as e:
+        texto = f"Oi filho, tive um probleminha: {e}"
+
+    st.session_state.messages.append({"role": "assistant", "content": texto})
     with st.chat_message("assistant"):
-        st.write(resposta)
+        st.markdown(texto)
+    st.rerun()
+
+# --- ENVIA FOTO DO VAZAMENTO / UPLOAD ---
+if upload:
+    img = Image.open(upload)
+    st.session_state.messages.append({"role": "user", "content": "Olha essa foto, mãe!", "image": img})
+    st.rerun()
+
+if foto:
+    img2 = Image.open(foto)
+    st.session_state.messages.append({"role": "user", "content": "Tirei essa foto agora!", "image": img2})
+    st.rerun()
+
+# --- ENVIA ÁUDIO COM BARRINHA ---
+if audio_msg:
+    st.session_state.messages.append({"role": "user", "content": "🎤 Áudio", "audio": audio_msg})
+    with st.chat_message("user"):
+        st.audio(audio_msg)
+    st.markdown("Mãe ouviu seu áudio, filho! 💜")
+    st.rerun()
