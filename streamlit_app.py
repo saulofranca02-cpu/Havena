@@ -3,7 +3,7 @@ import google.generativeai as genai
 from PIL import Image
 import time, urllib.parse, urllib.request, json, os
 st.set_page_config(page_title="Havena", page_icon="💜", layout="centered")
-st.markdown('<style>.stApp{background:#ECE5DD !important} header{visibility:hidden !important} footer{visibility:hidden !important} .block-container{padding-top:10px !important;padding-bottom:10px !important;max-width:700px !important} h1{font-size:20px !important;text-align:center !important;color:#111111 !important;margin:0 !important} div[data-testid="stChatMessage"]{background:#FFFFFF !important;border:none !important;box-shadow:0 1px 2px rgba(0,0,0,0.15) !important;border-radius:10px !important;padding:10px 12px !important} div[data-testid="stChatMessage"] p{color:#111111 !important;font-size:16px !important} [data-testid="stChatInput"] textarea{color:#111111 !important;background:#FFFFFF !important} button{color:#111111 !important}</style>', unsafe_allow_html=True)
+st.markdown('<style>.stApp{background:#E9D5FF !important} header{visibility:hidden !important} footer{visibility:hidden !important} .block-container{padding-top:10px !important;padding-bottom:10px !important;max-width:700px !important} h1{font-size:20px !important;text-align:center !important;color:#4A1D6B !important;margin:0 !important} div[data-testid="stChatMessage"]{background:#FFFFFF !important;border:none !important;box-shadow:0 1px 2px rgba(0,0,0,0.15) !important;border-radius:10px !important;padding:10px 12px !important} div[data-testid="stChatMessage"] p{color:#111111 !important;font-size:16px !important} div[data-testid="stPopover"] button{background:#FFFFFF !important;color:#4A1D6B !important;border:1px solid #D8B4FE !important;border-radius:50% !important;width:44px !important;height:44px !important;font-size:24px !important;font-weight:bold !important;box-shadow:0 1px 3px rgba(0,0,0,0.2) !important} div[data-testid="stChatInput"]{background:#E9D5FF !important} div[data-testid="stChatInput"] textarea{background:#FFFFFF !important;color:#111111 !important;border:1px solid #D8B4FE !important} div[data-testid="stChatInput"] textarea::placeholder{color:#888888 !important} div[data-testid="stChatInput"] button{background:#4A1D6B !important;color:#FFFFFF !important}</style>', unsafe_allow_html=True)
 st.markdown("# 💜 Havena")
 chave = None
 try:
@@ -94,56 +94,4 @@ def perguntar_havena(texto_chefe, imagem=None, tipo="texto"):
     elif tipo == "diagnostico":
         prompt_extra = "ISSO E FOTO DE DIAGNOSTICO. Responda COMPLETO mas DIRETO: 1. DIAGNOSTICO: O que VE de verdade. 2. Se nao ver, fale: Chefe, tira outra mais perto, chefe. 3. SOLUCAO: Passo a passo direto. 4. CITE: Chefe, no livro fala assim... ou Chefe, aprendi na internet que... 5. PARA O CLIENTE: Explica facil. NUNCA invente. No final: Chefe, quer que eu faca o relatorio, chefe?"
     else:
-        prompt_extra = "Responda COMPLETO e DIRETO, sem resumir demais e sem enrolar. Passo a passo, exemplo pratico. Busca nos LIVROS + MEMORIA, depois INTERNET. Cite: Chefe, no livro fala assim... Se nao souber, fale a verdade. RELATORIOS: RELATORIO: " + MODELO_RELATORIO + " CHAMADO: " + MODELO_CHAMADO + " Se faltar info, pergunte. NUNCA invente."
-    prompt = "Voce e Havena UP, maquina do CHEFE Saulo Franca. Seja RAPIDA e COMPLETA. Nao resuma demais, mas nao enrole. " + prompt_extra + " LIVROS: " + st.session_state.livros[:2000] + " MEMORIA: " + st.session_state.memoria_evolutiva[-2000:] + " HISTORICO: " + historico + " INTERNET: " + (info_internet if info_internet else "NADA") + " CHEFE disse: " + texto_chefe + " Responda:"
-    for nome in modelos:
-        try:
-            model = genai.GenerativeModel(nome)
-            resp = model.generate_content([prompt, imagem]) if imagem is not None else model.generate_content(prompt)
-            if resp.text:
-                if tipo == "livro":
-                    st.session_state.livros += " --- LIVRO --- " + resp.text[:3000]
-                if tipo == "diagnostico":
-                    st.session_state.memoria_evolutiva += " [DIAGNOSTICO] " + resp.text[:800]
-                salvar_memoria()
-                return resp.text
-        except:
-            time.sleep(2)
-            continue
-    return "Chefe, o Google lotou por 1 minutinho, chefe. Espera 1 minutinho e manda de novo, chefe! 💜"
-with st.popover("＋", use_container_width=False):
-    st.write("Mandar foto")
-    foto = st.file_uploader("Foto", type=["png","jpg","jpeg"], label_visibility="collapsed")
-    tipo_foto = st.radio("Essa foto e:", ["🔍 Diagnóstico", "📚 Livro"], label_visibility="collapsed")
-    audio = st.audio_input("Audio", label_visibility="collapsed")
-    if st.button("Limpar conversa"):
-        st.session_state.messages = [{"role": "assistant", "content": "Oi Chefe Saulo! 💜 Limpei, chefe!"}]
-        salvar_memoria()
-        st.rerun()
-if foto:
-    img = Image.open(foto)
-    eh_livro = "Livro" in tipo_foto
-    st.session_state.messages.append({"role": "user", "content": "📸 Chefe mandou foto.", "image": foto})
-    if chave_ok:
-        if eh_livro:
-            resp = perguntar_havena("Foto do Chefe. Se for capa de livro, absorva e salve para sempre.", imagem=img, tipo="livro")
-        else:
-            resp = perguntar_havena("Foto do Chefe para diagnostico.", imagem=img, tipo="diagnostico")
-        st.session_state.messages.append({"role": "assistant", "content": resp})
-        salvar_memoria()
-    st.rerun()
-if audio:
-    st.session_state.messages.append({"role": "user", "content": "🎤 Audio do Chefe"})
-    st.session_state.messages.append({"role": "assistant", "content": "Ouvi, Chefe! Me fala por texto o que era o audio que eu ja respondo, chefe! 💜"})
-    salvar_memoria()
-    st.rerun()
-texto = st.chat_input("Fala ai, Chefe...")
-if texto:
-    st.session_state.messages.append({"role": "user", "content": texto})
-    if not chave_ok:
-        st.session_state.messages.append({"role": "assistant", "content": "Chefe, coloca a chave no Secrets!"})
-    else:
-        resp = perguntar_havena(texto, tipo="texto")
-        st.session_state.messages.append({"role": "assistant", "content": resp})
-        salvar_memoria()
-    st.rerun()
+        prompt_extra = "Responda COMPLETO e DIRETO, sem resumir demais e sem enrolar. Passo a passo, exemplo pratico. Busca nos LIVROS + MEMORIA, depois INTERNET. Cite: Chefe, no livro
