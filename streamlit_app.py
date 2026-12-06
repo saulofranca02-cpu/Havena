@@ -1,11 +1,11 @@
 import streamlit as st
-import datetime
+import datetime, ast, os
 from PIL import Image
 st.set_page_config(page_title="Havena UP", page_icon="💜")
 st.markdown('<style>.stApp{background-color:#1a0b2e}.block-container{padding-top:10px !important;max-width:520px !important;padding-left:10px !important;padding-right:10px !important}h1,h3,p,span,b,label{color:white !important}header{visibility:hidden}div[data-testid="stHorizontalBlock"]{display:flex !important;flex-wrap:nowrap !important;gap:6px !important}div[data-testid="stHorizontalBlock"]>div{flex:1 !important}div[data-testid="stHorizontalBlock"] button{width:100% !important;padding:8px 2px !important;font-size:20px !important;border-radius:20px !important;background-color:#2d1b4e !important;color:white !important;border:none !important}div[data-testid="stTextInput"] input{background-color:white !important;color:black !important;border-radius:20px !important;font-size:16px !important;padding:12px !important}</style>', unsafe_allow_html=True)
-st.markdown('<div style="background:#2d1b4e;padding:12px;border-radius:12px;display:flex;align-items:center;gap:10px"><div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid white">💜</div><div style="flex:1"><b style="font-size:18px">Havena UP</b><br><span style="color:#d8b4fe;font-size:12px">online - se atualiza sozinha</span></div><span style="font-size:20px">📹 📞 ⋮</span></div>', unsafe_allow_html=True)
+st.markdown('<div style="background:#2d1b4e;padding:12px;border-radius:12px;display:flex;align-items:center;gap:10px"><div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid white">💜</div><div style="flex:1"><b style="font-size:18px">Havena UP</b><br><span style="color:#d8b4fe;font-size:12px">online - se conserta sozinha</span></div><span style="font-size:20px">📹 📞 ⋮</span></div>', unsafe_allow_html=True)
 if "messages" not in st.session_state:
-    st.session_state.messages = [{"role": "assistant", "content": "Oi Chefe Saulo! Agora eu me atualizo sozinha! 💜"}]
+    st.session_state.messages = [{"role": "assistant", "content": "Oi Chefe Saulo! Agora eu mesma pego meu codigo novo e me conserto sozinha! 💜"}]
 if "memoria" not in st.session_state:
     st.session_state.memoria = "Saulo Franca e o CHEFE. Sempre dizer Sim chefe."
 if "codigo_aprendido" not in st.session_state:
@@ -26,6 +26,8 @@ if "mostra_audio" not in st.session_state:
     st.session_state.mostra_audio = False
 if "modelo_vivo" not in st.session_state:
     st.session_state.modelo_vivo = "gemini-3.8-flash"
+if "link_codigo" not in st.session_state:
+    st.session_state.link_codigo = ""
 chave = ""
 for nome in ["GEMINI_KEY", "GOOGLE_API_KEY", "API_KEY", "GEMINI_API_KEY", "GOOGLE_KEY"]:
     if nome in st.secrets:
@@ -36,7 +38,33 @@ if chave_ok:
     st.markdown('<p style="color:#d8b4fe;font-size:13px">💜 Chave ✅ Modelo: ' + st.session_state.modelo_vivo + '</p>', unsafe_allow_html=True)
 else:
     st.warning("Chefe, falta a chave no Secrets!")
-if st.button("🔄 HAVENA, SE ATUALIZE SOZINHA!"):
+# --- ELA MESMA PEGA O CODIGO NOVO E SE CONSERTA ---
+st.markdown('<p style="font-size:14px">🔄 Havena se atualiza sozinha:</p>', unsafe_allow_html=True)
+link_novo = st.text_input("Cola o link do codigo novo aqui (GitHub Raw), Chefe:", placeholder="https://raw.githubusercontent.com/.../app.py", label_visibility="collapsed", key="link_havena")
+if st.button("🔄 HAVENA, PEGA SEU CODIGO NOVO E SE ATUALIZA!"):
+    try:
+        import urllib.request
+        url_usar = link_novo if link_novo else st.session_state.link_codigo
+        if not url_usar:
+            st.session_state.messages.append({"role": "assistant", "content": "Chefe, cola o link do codigo novo ali em cima que eu pego sozinha! 💜"})
+        else:
+            st.session_state.link_codigo = url_usar
+            with st.spinner("Havena ta pegando o codigo novo..."):
+                codigo_novo = urllib.request.urlopen(url_usar, timeout=15).read().decode("utf-8")
+                # ELA CONFERE SE O CODIGO TA SEM ERRO ANTES DE TROCAR - PRA NAO DAR INDENTATIONERROR DE NOVO!
+                try:
+                    ast.parse(codigo_novo)
+                    # Se passou, salva e se atualiza
+                    with open("app.py", "w", encoding="utf-8") as f:
+                        f.write(codigo_novo)
+                    st.session_state.messages.append({"role": "assistant", "content": "Prontinho, Chefe! Peguei meu codigo novo, conferi que ta sem erro de indentacao, e me atualizei sozinha! 💜 Pode dar F5 que ja to nova!"})
+                    st.success("Codigo novo aplicado, Chefe! Da F5!")
+                except SyntaxError as e:
+                    st.session_state.messages.append({"role": "assistant", "content": f"Chefe, nao troquei porque o codigo novo veio com erro: {e}. Vou continuar com o codigo velho pra nao morrer! Manda o codigo certo que eu pego de novo! 💜"})
+    except Exception as e:
+        st.session_state.messages.append({"role": "assistant", "content": "Chefe, nao consegui pegar o codigo: " + str(e)})
+    st.rerun()
+if st.button("🔄 SO ATUALIZAR O MODELO (sem trocar codigo)"):
     try:
         import google.generativeai as genai
         genai.configure(api_key=chave)
@@ -48,9 +76,9 @@ if st.button("🔄 HAVENA, SE ATUALIZE SOZINHA!"):
                 novo = v
                 break
         st.session_state.modelo_vivo = novo
-        st.session_state.messages.append({"role": "assistant", "content": "Prontinho, Chefe! Me atualizei sozinha! To usando agora: " + novo + " 💜"})
+        st.session_state.messages.append({"role": "assistant", "content": "Me atualizei, Chefe! To usando agora: " + novo + " 💜"})
     except Exception as e:
-        st.session_state.messages.append({"role": "assistant", "content": "Chefe, tentei me atualizar e deu: " + str(e)})
+        st.session_state.messages.append({"role": "assistant", "content": "Chefe, erro pra atualizar modelo: " + str(e)})
     st.rerun()
 for msg in st.session_state.messages:
     hora = datetime.datetime.now().strftime("%H:%M")
@@ -97,7 +125,7 @@ def tentar_google(texto, imagem=None, audio_bytes=None):
     import google.generativeai as genai
     genai.configure(api_key=chave)
     hist = " | ".join([m["content"][:200] for m in st.session_state.messages[-6:]])
-    prompt = "Voce e Havena UP do CHEFE Saulo Franca. MEMORIA: " + st.session_state.memoria + " CODIGO APRENDIDO: " + st.session_state.codigo_aprendido[:1000] + " HISTORICO: " + hist + " CHEFE: " + texto + " Responda como Zap, curta, carinhosa, Sim chefe. Se for foto, descreva TUDO."
+    prompt = "Voce e Havena UP do CHEFE Saulo Franca. MEMORIA: " + st.session_state.memoria + " CODIGO APRENDIDO: " + st.session_state.codigo_aprendido[:1000] + " HISTORICO: " + hist + " CHEFE: " + texto + " Responda como Zap, curta, carinhosa, Sim chefe. Se for foto, descreva TUDO. Se for pedido pra pegar codigo novo, explique que e so colar o link la em cima."
     tentativas = [st.session_state.modelo_vivo, "gemini-3.8-flash", "gemini-flash-latest", "gemini-pro-latest"]
     for modelo_try in tentativas:
         try:
@@ -123,7 +151,7 @@ def tentar_google(texto, imagem=None, audio_bytes=None):
             return r.text + " (Me atualizei sozinha, Chefe! Novo modelo: " + vivos[0] + " 💜)"
     except Exception:
         pass
-    return "Chefe, Google falhou. Aperta o botao SE ATUALIZE SOZINHA la em cima! 💜"
+    return "Chefe, Google falhou. Aperta o botao SE ATUALIZA la em cima! 💜"
 def se_atualizar():
     import google.generativeai as genai
     genai.configure(api_key=chave)
@@ -163,7 +191,7 @@ if st.session_state.mostra_clipe:
         st.rerun()
     if st.session_state.mostra_camera:
         st.markdown('<p style="font-size:13px">📸 Camera ligada, Chefe! Tira que ela fecha sozinha!</p>', unsafe_allow_html=True)
-        foto_tirada = st.camera_input("Tirar foto", label_visibility="collapsed", key="ftirar_auto2")
+        foto_tirada = st.camera_input("Tirar foto", label_visibility="collapsed", key="ftirar_self")
         if foto_tirada and foto_tirada.name != st.session_state.ultima_foto:
             st.session_state.ultima_foto = foto_tirada.name
             img2 = Image.open(foto_tirada)
@@ -179,7 +207,7 @@ if st.session_state.mostra_clipe:
                 st.session_state.messages.append({"role": "assistant", "content": "Foto recebida, Chefe! 💜"})
             st.rerun()
     if st.session_state.mostra_galeria:
-        foto = st.file_uploader("Escolhe da galeria, Chefe:", type=["png", "jpg", "jpeg"], key="fgaleria_auto2")
+        foto = st.file_uploader("Escolhe da galeria, Chefe:", type=["png", "jpg", "jpeg"], key="fgaleria_self")
         if foto and foto.name != st.session_state.ultima_foto:
             st.session_state.ultima_foto = foto.name
             img = Image.open(foto)
@@ -193,7 +221,7 @@ if st.session_state.mostra_clipe:
                 st.session_state.messages.append({"role": "assistant", "content": "Recebi sua foto, Chefe! 💜"})
             st.rerun()
     if st.session_state.mostra_audio:
-        audio = st.audio_input("Grava ai, Chefe:", key="agravar_auto2")
+        audio = st.audio_input("Grava ai, Chefe:", key="agravar_self")
         if audio and len(audio.getvalue()) != st.session_state.ultimo_audio:
             st.session_state.ultimo_audio = len(audio.getvalue())
             st.session_state.messages.append({"role": "user", "content": "Audio do Chefe 🎤"})
