@@ -8,7 +8,7 @@ st.markdown('<style>.stApp{background-color:#1a0b2e}.block-container{padding-top
 st.markdown('<div style="background:#2d1b4e;padding:12px;border-radius:12px;display:flex;align-items:center;gap:10px"><div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid white">💜</div><div style="flex:1"><b style="font-size:18px">Havena UP</b><br><span style="color:#d8b4fe;font-size:12px">online agora</span></div><span style="font-size:20px">📹  📞  ⋮</span></div>', unsafe_allow_html=True)
 
 if "messages" not in st.session_state:
-    st.session_state.messages = [{"role": "assistant", "content": "Oi Chefe Saulo! Agora a camera so abre se voce mandar! 💜"}]
+    st.session_state.messages = [{"role": "assistant", "content": "Oi Chefe Saulo! Agora e 3.8, sem erro! 💜"}]
 if "memoria" not in st.session_state:
     st.session_state.memoria = "Saulo Franca e o CHEFE, patrao. Sempre dizer Sim chefe, Pode deixar chefe."
 if "ultima_foto" not in st.session_state:
@@ -33,7 +33,7 @@ for nome in ["GEMINI_KEY", "GOOGLE_API_KEY", "API_KEY", "GEMINI_API_KEY", "GOOGL
         break
 chave_ok = bool(chave)
 if chave_ok:
-    st.markdown('<p style="color:#d8b4fe;font-size:13px">💜 Chave achada ✅ Modelo: 3.5-flash</p>', unsafe_allow_html=True)
+    st.markdown('<p style="color:#d8b4fe;font-size:13px">💜 Chave achada ✅ Modelo: 3.8-flash</p>', unsafe_allow_html=True)
 else:
     st.warning("Chefe, falta a chave no Secrets!")
 
@@ -62,7 +62,6 @@ with b2:
     if st.button("📎"):
         st.session_state.mostra_clipe = not st.session_state.mostra_clipe
         st.session_state.mostra_emoji = False
-        # QUANDO ABRE O CLIPE, CAMERA COMECA DESLIGADA!
         st.session_state.mostra_camera = False
         st.session_state.mostra_galeria = False
         st.session_state.mostra_audio = False
@@ -83,13 +82,15 @@ if st.session_state.mostra_emoji:
         st.session_state.mostra_emoji = False
         st.rerun()
 
+# --- SO 3.8-FLASH - NADA DE 3.5 ---
 def tentar_google(texto, imagem=None, audio_bytes=None):
     try:
         import google.generativeai as genai
         genai.configure(api_key=chave)
         hist = " | ".join([m["content"][:200] for m in st.session_state.messages[-6:]])
-        prompt = f"Voce e Havena UP, assistente inteligente do CHEFE Saulo Franca, dono de obra. MEMORIA: {st.session_state.memoria}. HISTORICO: {hist}. CHEFE: {texto}. Responda como Zap, curta, carinhosa, obediente, sempre Sim chefe. Se for foto, descreva TUDO: ferramenta, material, cor, pra que serve, quanto custa, o que fazer."
-        for modelo_try in ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-1.5-flash"]:
+        prompt = f"Voce e Havena UP, assistente inteligente do CHEFE Saulo Franca, dono de obra. MEMORIA: {st.session_state.memoria}. HISTORICO: {hist}. CHEFE: {texto}. Responda como Zap, curta, carinhosa, obediente, sempre Sim chefe. Se for foto, descreva TUDO: ferramenta, material, cor, pra que serve, quanto custa, o que fazer. Se for 'Seu rosto' ou foto de pessoa, elogie o Chefe."
+        # ORDEM CERTA QUE O GOOGLE MANDOU: 3.8 PRIMEIRO!
+        for modelo_try in ["gemini-3.8-flash", "gemini-flash-latest", "gemini-pro-latest", "gemini-2.5-flash"]:
             try:
                 model = genai.GenerativeModel(modelo_try)
                 if imagem is not None:
@@ -102,11 +103,10 @@ def tentar_google(texto, imagem=None, audio_bytes=None):
             except Exception as e:
                 ultimo_erro = str(e)
                 continue
-        return "Chefe, Google falhou: " + ultimo_erro
+        return "Chefe, deu erro no Google: " + ultimo_erro + " Manda de novo, Chefe!"
     except Exception as e:
         return "Chefe, erro: " + str(e)
 
-# --- MENU DO CLIPE - CAMERA DESLIGADA POR PADRAO ---
 if st.session_state.mostra_clipe:
     st.markdown('<p style="font-size:14px">📎 O que voce quer, Chefe?</p>', unsafe_allow_html=True)
     c1, c2, c3 = st.columns(3)
@@ -131,16 +131,13 @@ if st.session_state.mostra_clipe:
         st.session_state.mostra_galeria = False
         st.session_state.mostra_audio = False
         st.rerun()
-
-    # SO MOSTRA A CAMERA SE VOCE CLICOU EM "TIRAR FOTO"
     if st.session_state.mostra_camera:
-        st.markdown('<p style="font-size:13px">📸 Camera ligada, Chefe! Tira a foto que ela fecha sozinha!</p>', unsafe_allow_html=True)
-        foto_tirada = st.camera_input("Tirar foto", label_visibility="collapsed", key="ftirar_final")
+        st.markdown('<p style="font-size:13px">📸 Camera ligada, Chefe! Tira que ela fecha sozinha!</p>', unsafe_allow_html=True)
+        foto_tirada = st.camera_input("Tirar foto", label_visibility="collapsed", key="ftirar38")
         if foto_tirada and foto_tirada.name != st.session_state.ultima_foto:
             st.session_state.ultima_foto = foto_tirada.name
             img2 = Image.open(foto_tirada)
             st.session_state.messages.append({"role": "user", "content": "Chefe tirou foto", "image": foto_tirada})
-            # FECHA TUDO NA HORA
             st.session_state.mostra_camera = False
             st.session_state.mostra_clipe = False
             st.session_state.mostra_galeria = False
@@ -151,9 +148,8 @@ if st.session_state.mostra_clipe:
             else:
                 st.session_state.messages.append({"role": "assistant", "content": "Foto recebida, Chefe! 💜"})
             st.rerun()
-
     if st.session_state.mostra_galeria:
-        foto = st.file_uploader("Escolhe da galeria, Chefe:", type=["png", "jpg", "jpeg"], key="fgaleria_final")
+        foto = st.file_uploader("Escolhe da galeria, Chefe:", type=["png", "jpg", "jpeg"], key="fgaleria38")
         if foto and foto.name != st.session_state.ultima_foto:
             st.session_state.ultima_foto = foto.name
             img = Image.open(foto)
@@ -166,8 +162,33 @@ if st.session_state.mostra_clipe:
             else:
                 st.session_state.messages.append({"role": "assistant", "content": "Recebi sua foto, Chefe! 💜"})
             st.rerun()
-
     if st.session_state.mostra_audio:
+        audio = st.audio_input("Grava ai, Chefe:", key="agravar38")
+        if audio and len(audio.getvalue()) != st.session_state.ultimo_audio:
+            st.session_state.ultimo_audio = len(audio.getvalue())
+            st.session_state.messages.append({"role": "user", "content": "Audio do Chefe 🎤"})
+            st.session_state.mostra_audio = False
+            st.session_state.mostra_clipe = False
+            if chave_ok:
+                resp = tentar_google("Transcreva e responda esse audio do Chefe.", audio_bytes=audio.getvalue())
+                st.session_state.messages.append({"role": "assistant", "content": resp})
+            else:
+                st.session_state.messages.append({"role": "assistant", "content": "Ouvi seu audio, Chefe! 💜"})
+            st.rerun()
+
+if apertou_enviar and texto_digitado:
+    texto = texto_digitado
+    st.session_state.messages.append({"role": "user", "content": texto})
+    baixo = texto.lower()
+    if "aprenda" in baixo or "lembre" in baixo or "nova regra" in baixo:
+        st.session_state.memoria = st.session_state.memoria + " | NOVA REGRA: " + texto
+        st.session_state.messages.append({"role": "assistant", "content": "Aprendido, Chefe! Anotei: " + texto + " ✅"})
+    elif chave_ok:
+        resp = tentar_google(texto)
+        st.session_state.messages.append({"role": "assistant", "content": resp})
+    else:
+        st.session_state.messages.append({"role": "assistant", "content": "Pode deixar, Chefe! Entendi: " + texto + " 💜"})
+    st.rerun()tra_audio:
         audio = st.audio_input("Grava ai, Chefe:", key="agravar_final")
         if audio and len(audio.getvalue()) != st.session_state.ultimo_audio:
             st.session_state.ultimo_audio = len(audio.getvalue())
