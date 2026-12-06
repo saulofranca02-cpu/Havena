@@ -4,7 +4,7 @@ from PIL import Image
 import datetime
 
 st.set_page_config(page_title="Havena UP", page_icon="💜")
-st.markdown('<style>.stApp{background-color:#1a0b2e}.block-container{padding-top:10px !important;max-width:520px !important;padding-bottom:5px !important}div[data-testid="stChatInput"]{background-color:#2d1b4e !important;border-radius:25px !important}h1,h3,p,span,b{color:white !important}header{visibility:hidden}button{border-radius:20px !important;background-color:#2d1b4e !important;color:white !important;border:none !important}</style>', unsafe_allow_html=True)
+st.markdown('<style>.stApp{background-color:#1a0b2e}.block-container{padding-top:10px !important;max-width:520px !important}div[data-testid="stChatInput"]{background-color:#2d1b4e !important;border-radius:25px !important}h1,h3,p,span,b{color:white !important}header{visibility:hidden}[data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:5px !important}button{border-radius:20px !important;background-color:#2d1b4e !important;color:white !important;border:none !important}</style>', unsafe_allow_html=True)
 
 st.markdown('<div style="background:#2d1b4e;padding:12px;border-radius:12px;display:flex;align-items:center;gap:10px"><span style="font-size:22px">‹</span><div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid white">💜</div><div style="flex:1"><b style="font-size:18px">Havena UP</b><br><span style="color:#d8b4fe;font-size:12px">online agora</span></div><span style="font-size:20px">📹  📞  ⋮</span></div>', unsafe_allow_html=True)
 
@@ -20,8 +20,6 @@ if "mostra_emoji" not in st.session_state:
     st.session_state.mostra_emoji = False
 if "mostra_clipe" not in st.session_state:
     st.session_state.mostra_clipe = False
-if "emoji_escolhido" not in st.session_state:
-    st.session_state.emoji_escolhido = ""
 
 chave_ok = False
 if "GEMINI_KEY" in st.secrets:
@@ -30,7 +28,7 @@ if "GEMINI_KEY" in st.secrets:
         m = genai.GenerativeModel("gemini-2.0-flash")
         m.generate_content("Oi, responde so: ok")
         chave_ok = True
-        st.markdown('<p style="color:#d8b4fe;font-size:13px">💜 Conectada com Google ✅ Inteligente ATIVA</p>', unsafe_allow_html=True)
+        st.markdown('<p style="color:#d8b4fe;font-size:13px">💜 Conectada com Google ✅</p>', unsafe_allow_html=True)
     except Exception as e:
         st.error("Chefe, erro no Google: " + str(e))
 else:
@@ -55,9 +53,8 @@ for msg in st.session_state.messages:
     if "image" in msg:
         st.image(msg["image"], width=250)
 
-# --- BARRA DO ZAP: EMOJI + CLIPE + MICROFONE ---
-st.markdown('<div style="background:#2d1b4e;padding:8px;border-radius:25px;display:flex;align-items:center;gap:5px;margin-top:10px"><span style="font-size:13px;color:#d8b4fe">Barra do Zap do Chefe 👇</span></div>', unsafe_allow_html=True)
-b1, b2, b3 = st.columns([1, 1, 1])
+# BARRA DO ZAP - 3 BOTOES LADO A LADO
+b1, b2, b3 = st.columns(3)
 with b1:
     if st.button("😀 Emoji"):
         st.session_state.mostra_emoji = not st.session_state.mostra_emoji
@@ -68,41 +65,25 @@ with b2:
         st.session_state.mostra_emoji = False
 with b3:
     if st.button("🎤 Audio"):
-        st.session_state.mostra_clipe = False
+        st.session_state.mostra_clipe = True
         st.session_state.mostra_emoji = False
 
 if st.session_state.mostra_emoji:
-    st.markdown("Escolhe um emoji, Chefe:")
-    e1, e2, e3, e4, e5, e6 = st.columns(6)
-    emojis = ["😍", "😂", "👍", "❤️", "💜", "🙏"]
-    cols = [e1, e2, e3, e4, e5, e6]
-    for i, em in enumerate(emojis):
-        with cols[i]:
-            if st.button(em):
-                st.session_state.emoji_escolhido = em
-                st.session_state.messages.append({"role": "user", "content": "Chefe mandou " + em})
-                st.session_state.messages.append({"role": "assistant", "content": "Amei esse emoji, Chefe! " + em + " Pode deixar, chefe! 💜"})
-                st.session_state.mostra_emoji = False
-                st.rerun()
-    e7, e8, e9, e10, e11, e12 = st.columns(6)
-    emojis2 = ["😡", "😢", "👷", "🏗️", "🔥", "✅"]
-    cols2 = [e7, e8, e9, e10, e11, e12]
-    for i, em in enumerate(emojis2):
-        with cols2[i]:
-            if st.button(em):
-                st.session_state.messages.append({"role": "user", "content": "Chefe mandou " + em})
-                st.session_state.messages.append({"role": "assistant", "content": "Entendi, Chefe! " + em + " Pode deixar!"})
-                st.session_state.mostra_emoji = False
-                st.rerun()
+    emoji_escolha = st.selectbox("Escolhe o emoji, Chefe:", ["😍 Apaixonado", "😂 Rindo", "👍 Joinha", "❤️ Coração", "💜 Roxo", "🙏 Obrigado", "👷 Obra", "🏗️ Construção", "🔥 Top", "✅ Feito"], label_visibility="collapsed")
+    if st.button("Mandar esse emoji ✅"):
+        em = emoji_escolha.split(" ")[0]
+        st.session_state.messages.append({"role": "user", "content": "Chefe mandou " + em})
+        st.session_state.messages.append({"role": "assistant", "content": "Amei, Chefe! " + em + " Pode deixar, chefe! 💜"})
+        st.session_state.mostra_emoji = False
+        st.rerun()
 
 foto = None
 foto_tirada = None
 audio = None
 if st.session_state.mostra_clipe:
-    st.markdown("**📎 Clipe - O que o Chefe quer mandar?**")
-    foto = st.file_uploader("📷 Mandar foto da galeria", type=["png", "jpg", "jpeg"], key="fgaleria")
-    foto_tirada = st.camera_input("📸 Tirar foto na hora", key="ftirar")
-    audio = st.audio_input("🎤 Gravar audio", key="agravar")
+    foto = st.file_uploader("📷 Mandar foto da galeria", type=["png", "jpg", "jpeg"], key="fgaleria2")
+    foto_tirada = st.camera_input("📸 Tirar foto na hora", key="ftirar2")
+    audio = st.audio_input("🎤 Gravar audio", key="agravar2")
 
 if foto and foto.name != st.session_state.ultima_foto:
     st.session_state.ultima_foto = foto.name
