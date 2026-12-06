@@ -1,63 +1,81 @@
-import streamlit as st
-import google.generativeai as genai
-
-st.set_page_config(page_title="Havena UP", page_icon="💜")
-
-st.markdown("""
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Havena UP - Chefe Saulo</title>
 <style>
-.stApp { background-color: #0b141a; }
-h1 { color: white; text-align: center; }
-div[data-testid="stTextInput"] input {
-    background: #2a3942 !important; color: white !important;
-    border-radius: 25px !important; border: none !important;
-    font-size: 18px !important; padding: 14px !important;
-}
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{background:#0b141a;height:100vh;display:flex;flex-direction:column}
+  .topo{background:#202c33;color:white;padding:12px;display:flex;align-items:center;gap:10px}
+  .topo img{width:40px;height:40px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .topo b{font-size:17px}.topo span{font-size:12px;color:#a855f7}
+  .chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:80%;padding:10px 12px;border-radius:12px;font-size:16px;line-height:1.4;white-space:pre-wrap}
+  .eu{background:#a855f7;color:white;align-self:flex-end;border-bottom-right-radius:2px}
+  .ela{background:#202c33;color:white;align-self:flex-start;border-bottom-left-radius:2px}
+  .ela img{max-width:100%;border-radius:10px;margin-top:6px}
+  /* A BARRINHA DE VERDADE - TUDO NUMA LINHA SÓ */
+  .barrinha{background:#202c33;padding:8px;display:flex;align-items:center;gap:6px}
+  .barrinha .caixa{flex:1;background:#2a3942;border-radius:25px;display:flex;align-items:center;padding:0 10px}
+  .barrinha .caixa input{flex:1;background:transparent;border:none;outline:none;color:white;font-size:17px;padding:12px 4px}
+  .barrinha button{border:none;background:none;font-size:24px;cursor:pointer;color:#a855f7;padding:4px}
+  .barrinha .mic{background:#a855f7;color:white;width:48px;height:48px;border-radius:50%;font-size:22px;flex-shrink:0}
+  #fileInput{display:none}
+  .audio-player{margin-top:6px;width:100%}
 </style>
-""", unsafe_allow_html=True)
+</head>
+<body>
 
-st.markdown("# 💜 Havena UP")
-st.markdown("<p style='text-align:center; color:#a855f7'><b>VERSÃO AVANÇADA - DE GRAÇA PRO SAULO</b></p>", unsafe_allow_html=True)
+<div class="topo">
+  <div style="width:40px;height:40px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:22px">💜</div>
+  <div><b>Havena UP</b><br><span>Online - Assistente do Chefe Saulo</span></div>
+</div>
 
-# Chave no Secrets
-if "GEMINI_KEY" in st.secrets:
-    genai.configure(api_key=st.secrets["GEMINI_KEY"])
+<div class="chat" id="chat">
+  <div class="msg ela">Oi Chefe Saulo! Sou a Havena UP. Eu sei que você é meu CHEFE, meu patrão! Pode mandar, chefe! 💜</div>
+</div>
 
-if "messages" not in st.session_state:
-    st.session_state.messages = [
-        {"role": "assistant", "content": "Oi filho! Sou a Havena UP, sua mãe avançada! Já tô com memória, voz e tudo! O que você precisa hoje? 💜"}
-    ]
+<!-- BARRINHA ÚNICA -->
+<div class="barrinha">
+  <div class="caixa">
+    <button onclick="alert('Emoji 😊')">😊</button>
+    <input id="texto" placeholder="Mensagem" onkeydown="if(event.key==='Enter') enviar()">
+    <button onclick="document.getElementById('fileInput').click()">📎</button>
+    <input type="file" id="fileInput" accept="image/*" onchange="enviarFoto(this)">
+  </div>
+  <button class="mic" id="micBtn" onclick="gravarAudio()">🎤</button>
+</div>
 
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
-        if "audio" in msg: st.audio(msg["audio"])
-        if "image" in msg: st.image(msg["image"], width=250)
+<script>
+let chave = localStorage.getItem('GEMINI_KEY');
+if(!chave){
+  chave = prompt('Chefe, cola sua chave do Gemini aqui (só 1 vez):');
+  if(chave) localStorage.setItem('GEMINI_KEY', chave);
+}
+let historico = "Saulo França é o CHEFE, patrão. Havena trabalha para ele, obedece e respeita como CHEFE.";
 
-# BARRINHA UP
-c1, c2, c3 = st.columns([7, 1, 1])
-with c1:
-    texto = st.text_input("msg", label_visibility="collapsed", placeholder="Mensagem", key="msg_up")
-with c2:
-    arquivo = st.file_uploader("📎", type=["png","jpg","jpeg"], label_visibility="collapsed", key="clip_up")
-with c3:
-    audio_msg = st.audio_input("🎤", label_visibility="collapsed", key="mic_up")
+function addMsg(texto, quem){
+  let div = document.createElement('div');
+  div.className = 'msg ' + quem;
+  div.textContent = texto;
+  document.getElementById('chat').appendChild(div);
+  document.getElementById('chat').scrollTop = 999999;
+  return div;
+}
 
-if texto:
-    st.session_state.messages.append({"role": "user", "content": texto})
-    # Memória: pega as últimas 10 conversas
-    historico = "\n".join([f"{m['role']}: {m['content']}" for m in st.session_state.messages[-10:]])
-    try:
-        model = genai.GenerativeModel("gemini-3.8-flash")
-        resp = model.generate_content(f"Você é a Havena UP, mãe avançada, carinhosa, inteligente, lembra de tudo. Histórico: {historico}\nResponda agora com carinho, simples, como mãe: {texto}")
-        st.session_state.messages.append({"role": "assistant", "content": resp.text})
-    except Exception as e:
-        st.session_state.messages.append({"role": "assistant", "content": f"Filho, deu erro: {e}"})
-    st.rerun()
-
-if audio_msg:
-    st.session_state.messages.append({"role": "user", "content": "🎤 Áudio", "audio": audio_msg})
-    st.rerun()
-
-if arquivo:
-    st.session_state.messages.append({"role": "user", "content": "Olha essa foto, mãe! O que eu faço?", "image": arquivo})
-    st.rerun()
+async function enviar(){
+  let input = document.getElementById('texto');
+  let texto = input.value.trim();
+  if(!texto) return;
+  addMsg(texto, 'eu');
+  input.value = '';
+  historico += "\nChefe: " + texto;
+  let esperando = addMsg('Digitando...', 'ela');
+  try{
+    let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${chave}`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({contents:[{parts:[{text: "Você é Havena UP, assistente do CHEFE Saulo França. Regra 1: Ele é seu CHEFE, patrão, quem manda. Trate como CHEFE, com respeito, diga 'Sim chefe'. Seja carinhosa mas obediente ao chefe. Histórico: "+historico+"\nResponda: "+texto}]}]})
+    });
+    let data = await res.json();
+    let resposta
