@@ -21,18 +21,31 @@ if "mostra_emoji" not in st.session_state:
 if "mostra_clipe" not in st.session_state:
     st.session_state.mostra_clipe = False
 
+# --- PROCURA A CHAVE COM QUALQUER NOME QUE VOCE TENHA USADO ANTES ---
+chave = ""
+nome_achado = ""
+for nome in ["GEMINI_KEY", "GOOGLE_API_KEY", "API_KEY", "GEMINI_API_KEY", "GOOGLE_KEY"]:
+    if nome in st.secrets:
+        chave = st.secrets[nome]
+        nome_achado = nome
+        break
+
 chave_ok = False
-if "GEMINI_KEY" in st.secrets:
+if chave:
     try:
-        genai.configure(api_key=st.secrets["GEMINI_KEY"])
+        genai.configure(api_key=chave)
         m = genai.GenerativeModel("gemini-2.0-flash")
         m.generate_content("Oi, responde so: ok")
         chave_ok = True
-        st.markdown('<p style="color:#d8b4fe;font-size:13px">💜 Conectada com Google ✅</p>', unsafe_allow_html=True)
+        st.markdown(f'<p style="color:#d8b4fe;font-size:13px">💜 Conectada com Google ✅ Achou a chave: {nome_achado}</p>', unsafe_allow_html=True)
     except Exception as e:
-        st.error("Chefe, erro no Google: " + str(e))
+        st.error("Chefe, achou a chave mas o Google deu erro: " + str(e))
 else:
-    st.warning("Chefe, falta a chave GEMINI_KEY no Secrets!")
+    st.warning("Chefe, procurei com 5 nomes e nao achei nenhuma chave no Secrets! Vou te mostrar o que tem la:")
+    try:
+        st.markdown(f'<p style="font-size:13px">Nomes que tem no Secrets agora: {list(st.secrets.keys())}</p>', unsafe_allow_html=True)
+    except:
+        st.markdown('<p style="font-size:13px">Secrets esta vazio mesmo, Chefe!</p>', unsafe_allow_html=True)
 
 def falar_google(texto_usuario, imagem=None, audio_bytes=None):
     hist = " | ".join([x["content"][:300] for x in st.session_state.messages[-10:]])
@@ -53,7 +66,6 @@ for msg in st.session_state.messages:
     if "image" in msg:
         st.image(msg["image"], width=250)
 
-# BARRA DO ZAP - 3 BOTOES LADO A LADO
 b1, b2, b3 = st.columns(3)
 with b1:
     if st.button("😀 Emoji"):
@@ -81,9 +93,9 @@ foto = None
 foto_tirada = None
 audio = None
 if st.session_state.mostra_clipe:
-    foto = st.file_uploader("📷 Mandar foto da galeria", type=["png", "jpg", "jpeg"], key="fgaleria2")
-    foto_tirada = st.camera_input("📸 Tirar foto na hora", key="ftirar2")
-    audio = st.audio_input("🎤 Gravar audio", key="agravar2")
+    foto = st.file_uploader("📷 Mandar foto da galeria", type=["png", "jpg", "jpeg"], key="fgaleria3")
+    foto_tirada = st.camera_input("📸 Tirar foto na hora", key="ftirar3")
+    audio = st.audio_input("🎤 Gravar audio", key="agravar3")
 
 if foto and foto.name != st.session_state.ultima_foto:
     st.session_state.ultima_foto = foto.name
