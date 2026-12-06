@@ -4,9 +4,9 @@ from PIL import Image
 
 st.set_page_config(page_title="Havena UP", page_icon="💜")
 
-st.markdown("# 💜 Havena UP")
-st.markdown("**Assistente do CHEFE Saulo Franca - Online**")
-st.divider()
+st.markdown('<style>.stApp{background-color:#1a0b2e}div[data-testid="stChatInput"]{background-color:#2d1b4e !important;border-radius:25px !important}h1,h3,p,span,b{color:white !important}</style>', unsafe_allow_html=True)
+
+st.markdown('<div style="background:#2d1b4e;padding:14px;border-radius:15px;display:flex;align-items:center;gap:12px"><div style="width:60px;height:60px;min-width:60px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:32px;border:3px solid white">💜</div><div><b style="font-size:21px">Havena UP</b><br><span style="color:#d8b4fe;font-size:14px">● online agora - Assistente do CHEFE</span></div></div>', unsafe_allow_html=True)
 
 if "GEMINI_KEY" in st.secrets:
     genai.configure(api_key=st.secrets["GEMINI_KEY"])
@@ -24,12 +24,11 @@ for msg in st.session_state.messages:
         if "image" in msg:
             st.image(msg["image"], width=300)
 
-st.markdown("📎 Mandar foto ou audio:")
 c1, c2 = st.columns(2)
 with c1:
-    foto = st.file_uploader("Foto", type=["png", "jpg", "jpeg"], label_visibility="collapsed", key="f1")
+    foto = st.file_uploader("Foto", type=["png", "jpg", "jpeg"], label_visibility="collapsed", key="froxo")
 with c2:
-    audio = st.audio_input("Audio", label_visibility="collapsed", key="a1")
+    audio = st.audio_input("Audio", label_visibility="collapsed", key="aroxo")
 
 if foto:
     img = Image.open(foto)
@@ -48,7 +47,7 @@ if audio:
     st.session_state.messages.append({"role": "assistant", "content": "Ouvi seu audio, Chefe! Entendido, chefe! Pode deixar!"})
     st.rerun()
 
-texto = st.chat_input("Mensagem para a Havena... Fala ai, Chefe!")
+texto = st.chat_input("Mensagem... Fala ai, Chefe!")
 
 if texto:
     st.session_state.messages.append({"role": "user", "content": texto})
@@ -64,6 +63,3 @@ if texto:
         except Exception as e:
             st.session_state.messages.append({"role": "assistant", "content": "Chefe, deu erro: " + str(e)})
     st.rerun()
-
-st.markdown("---")
-st.markdown("Havena UP Avancada - Feita para o Chefe Saulo Franca")
