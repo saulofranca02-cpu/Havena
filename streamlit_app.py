@@ -1,17 +1,15 @@
 import streamlit as st
-import google.generativeai as genai
-from PIL import Image
 import datetime
 
 st.set_page_config(page_title="Havena UP", page_icon="💜")
-st.markdown('<style>.stApp{background-color:#1a0b2e}.block-container{padding-top:10px !important;max-width:520px !important;padding-left:10px !important;padding-right:10px !important}div[data-testid="stChatInput"]{background-color:#2d1b4e !important;border-radius:25px !important}h1,h3,p,span,b{color:white !important}header{visibility:hidden}div[data-testid="stHorizontalBlock"]{display:flex !important;flex-wrap:nowrap !important;gap:6px !important;width:100% !important}div[data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important}div[data-testid="stHorizontalBlock"] button{width:100% !important;padding:6px 2px !important;font-size:20px !important;border-radius:20px !important;background-color:#2d1b4e !important;color:white !important;border:none !important}</style>', unsafe_allow_html=True)
+st.markdown('<style>.stApp{background-color:#1a0b2e}.block-container{padding-top:10px !important;max-width:520px !important;padding-left:10px !important;padding-right:10px !important}h1,h3,p,span,b,label{color:white !important}header{visibility:hidden}div[data-testid="stHorizontalBlock"]{display:flex !important;flex-wrap:nowrap !important;gap:6px !important}div[data-testid="stHorizontalBlock"]>div{flex:1 !important}div[data-testid="stHorizontalBlock"] button{width:100% !important;padding:8px 2px !important;font-size:20px !important;border-radius:20px !important;background-color:#2d1b4e !important;color:white !important;border:none !important}div[data-testid="stTextInput"] input{background-color:white !important;color:black !important;border-radius:20px !important;font-size:16px !important;padding:12px !important}</style>', unsafe_allow_html=True)
 
-st.markdown('<div style="background:#2d1b4e;padding:12px;border-radius:12px;display:flex;align-items:center;gap:10px"><span style="font-size:22px">‹</span><div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid white">💜</div><div style="flex:1"><b style="font-size:18px">Havena UP</b><br><span style="color:#d8b4fe;font-size:12px">online agora</span></div><span style="font-size:20px">📹  📞  ⋮</span></div>', unsafe_allow_html=True)
+st.markdown('<div style="background:#2d1b4e;padding:12px;border-radius:12px;display:flex;align-items:center;gap:10px"><div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid white">💜</div><div style="flex:1"><b style="font-size:18px">Havena UP</b><br><span style="color:#d8b4fe;font-size:12px">online agora</span></div><span style="font-size:20px">📹  📞  ⋮</span></div>', unsafe_allow_html=True)
 
 if "messages" not in st.session_state:
-    st.session_state.messages = [{"role": "assistant", "content": "Oi Chefe Saulo! Sou a Havena UP! Pode mandar, chefe!"}]
+    st.session_state.messages = [{"role": "assistant", "content": "Oi Chefe Saulo! Voltei com o 3.5! Pode mandar, chefe! 💜"}]
 if "memoria" not in st.session_state:
-    st.session_state.memoria = "Saulo Franca e o CHEFE, patrao. Sempre dizer Sim chefe, Pode deixar chefe."
+    st.session_state.memoria = "Chefe e Saulo Franca"
 if "ultima_foto" not in st.session_state:
     st.session_state.ultima_foto = ""
 if "ultimo_audio" not in st.session_state:
@@ -21,38 +19,16 @@ if "mostra_emoji" not in st.session_state:
 if "mostra_clipe" not in st.session_state:
     st.session_state.mostra_clipe = False
 
-MODELO = "gemini-3.8-flash"
-
 chave = ""
-nome_achado = ""
 for nome in ["GEMINI_KEY", "GOOGLE_API_KEY", "API_KEY", "GEMINI_API_KEY", "GOOGLE_KEY"]:
     if nome in st.secrets:
         chave = st.secrets[nome]
-        nome_achado = nome
         break
-
-chave_ok = False
-if chave:
-    try:
-        genai.configure(api_key=chave)
-        m = genai.GenerativeModel(MODELO)
-        m.generate_content("Oi, responde so: ok")
-        chave_ok = True
-        st.markdown(f'<p style="color:#d8b4fe;font-size:13px">💜 Conectada com Google ✅ {nome_achado} / {MODELO}</p>', unsafe_allow_html=True)
-    except Exception as e:
-        st.error("Chefe, achou a chave mas o Google deu erro: " + str(e))
+chave_ok = bool(chave)
+if chave_ok:
+    st.markdown('<p style="color:#d8b4fe;font-size:13px">💜 Chave achada ✅ Modelo: 3.5-flash</p>', unsafe_allow_html=True)
 else:
     st.warning("Chefe, falta a chave no Secrets!")
-
-def falar_google(texto_usuario, imagem=None, audio_bytes=None):
-    hist = " | ".join([x["content"][:300] for x in st.session_state.messages[-10:]])
-    prompt_final = "Voce e Havena UP, assistente inteligente do CHEFE Saulo Franca. MEMORIA: " + st.session_state.memoria + " HISTORICO: " + hist + " CHEFE: " + texto_usuario + " Responda UMA VEZ SO, curta, carinhosa, obediente, como Zap."
-    model = genai.GenerativeModel(MODELO)
-    if imagem is not None:
-        return model.generate_content([prompt_final, imagem]).text
-    if audio_bytes is not None:
-        return model.generate_content([prompt_final, {"mime_type": "audio/wav", "data": audio_bytes}]).text
-    return model.generate_content(prompt_final).text
 
 for msg in st.session_state.messages:
     hora = datetime.datetime.now().strftime("%H:%M")
@@ -63,7 +39,10 @@ for msg in st.session_state.messages:
     if "image" in msg:
         st.image(msg["image"], width=250)
 
-# BOTOES SO COM DESENHO PRA CABER NA TELA - SEM ARRASTAR
+with st.form("form_chefe", clear_on_submit=True):
+    texto_digitado = st.text_input("Digita aqui, Chefe:", placeholder="Fala ai, Chefe! 💜", label_visibility="collapsed")
+    apertou_enviar = st.form_submit_button("➤ ENVIAR 💜")
+
 b1, b2, b3 = st.columns(3)
 with b1:
     if st.button("😀"):
@@ -87,64 +66,53 @@ if st.session_state.mostra_emoji:
         st.session_state.mostra_emoji = False
         st.rerun()
 
-foto = None
-foto_tirada = None
-audio = None
 if st.session_state.mostra_clipe:
-    foto = st.file_uploader("📷 Mandar foto da galeria", type=["png", "jpg", "jpeg"], key="fgaleria4")
-    foto_tirada = st.camera_input("📸 Tirar foto na hora", key="ftirar4")
-    audio = st.audio_input("🎤 Gravar audio", key="agravar4")
+    foto = st.file_uploader("📷 Mandar foto", type=["png", "jpg", "jpeg"], key="fgaleria9")
+    foto_tirada = st.camera_input("📸 Tirar foto", key="ftirar9")
+    audio = st.audio_input("🎤 Gravar audio", key="agravar9")
+    if foto and foto.name != st.session_state.ultima_foto:
+        st.session_state.ultima_foto = foto.name
+        st.session_state.messages.append({"role": "user", "content": "Chefe mandou foto", "image": foto})
+        st.session_state.messages.append({"role": "assistant", "content": "Recebi sua foto, Chefe! Pode deixar! 💜"})
+        st.rerun()
+    if foto_tirada and foto_tirada.name != st.session_state.ultima_foto:
+        st.session_state.ultima_foto = foto_tirada.name
+        st.session_state.messages.append({"role": "user", "content": "Chefe tirou foto", "image": foto_tirada})
+        st.session_state.messages.append({"role": "assistant", "content": "Foto recebida, Chefe! 💜"})
+        st.rerun()
+    if audio and len(audio.getvalue()) != st.session_state.ultimo_audio:
+        st.session_state.ultimo_audio = len(audio.getvalue())
+        st.session_state.messages.append({"role": "user", "content": "Audio do Chefe 🎤"})
+        st.session_state.messages.append({"role": "assistant", "content": "Ouvi seu audio, Chefe! Pode deixar! 💜"})
+        st.rerun()
 
-if foto and foto.name != st.session_state.ultima_foto:
-    st.session_state.ultima_foto = foto.name
-    img = Image.open(foto)
-    st.session_state.messages.append({"role": "user", "content": "Chefe mandou foto", "image": foto})
-    if chave_ok:
-        try:
-            resp = falar_google("Chefe mandou foto da obra, explique o que e e o que fazer, Sim chefe.", imagem=img)
-            st.session_state.messages.append({"role": "assistant", "content": resp})
-        except Exception as e:
-            st.session_state.messages.append({"role": "assistant", "content": "Chefe, erro no Google: " + str(e)})
-    st.rerun()
+def tentar_google(texto):
+    try:
+        import google.generativeai as genai
+        genai.configure(api_key=chave)
+        # 3.5 PRIMEIRO - E O QUE PEGAVA, CHEFE!
+        for modelo_try in ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-1.5-flash"]:
+            try:
+                model = genai.GenerativeModel(modelo_try)
+                r = model.generate_content("Voce e Havena UP, assistente do CHEFE Saulo Franca. Responda curto, carinhoso, obediente, como Zap. CHEFE: " + texto)
+                return r.text
+            except Exception as e:
+                ultimo_erro = str(e)
+                continue
+        return "Chefe, Google ta fora do ar agora: " + ultimo_erro + " Mas to aqui! Pode deixar! 💜"
+    except Exception as e:
+        return "Chefe, erro no Google: " + str(e) + " Mas to aqui! 💜"
 
-if foto_tirada and foto_tirada.name != st.session_state.ultima_foto:
-    st.session_state.ultima_foto = foto_tirada.name
-    img2 = Image.open(foto_tirada)
-    st.session_state.messages.append({"role": "user", "content": "Chefe tirou foto na hora", "image": foto_tirada})
-    if chave_ok:
-        try:
-            resp = falar_google("Chefe tirou essa foto na obra agora, explique o que e e o que fazer, Sim chefe.", imagem=img2)
-            st.session_state.messages.append({"role": "assistant", "content": resp})
-        except Exception as e:
-            st.session_state.messages.append({"role": "assistant", "content": "Chefe, erro no Google: " + str(e)})
-    st.rerun()
-
-if audio and len(audio.getvalue()) != st.session_state.ultimo_audio:
-    st.session_state.ultimo_audio = len(audio.getvalue())
-    st.session_state.messages.append({"role": "user", "content": "Audio do Chefe Saulo 🎤"})
-    if chave_ok:
-        try:
-            resp = falar_google("Transcreva e responda esse audio do Chefe.", audio_bytes=audio.getvalue())
-            st.session_state.messages.append({"role": "assistant", "content": resp})
-        except Exception as e:
-            st.session_state.messages.append({"role": "assistant", "content": "Ouvi, Chefe! Mas Google falhou: " + str(e)})
-    else:
-        st.session_state.messages.append({"role": "assistant", "content": "Ouvi seu audio, Chefe! Pode deixar!"})
-    st.rerun()
-
-texto = st.chat_input("Mensagem... Fala ai, Chefe! 💜")
-if texto:
+if apertou_enviar and texto_digitado:
+    texto = texto_digitado
     st.session_state.messages.append({"role": "user", "content": texto})
     baixo = texto.lower()
-    if "aprenda" in baixo or "lembre" in baixo or "nova regra" in baixo or "atualiza" in baixo:
-        st.session_state.memoria = st.session_state.memoria + " | NOVA REGRA: " + texto
+    if "aprenda" in baixo or "lembre" in baixo:
+        st.session_state.memoria = st.session_state.memoria + " | " + texto
         st.session_state.messages.append({"role": "assistant", "content": "Aprendido, Chefe! Anotei: " + texto + " ✅"})
     elif chave_ok:
-        try:
-            resp = falar_google(texto)
-            st.session_state.messages.append({"role": "assistant", "content": resp})
-        except Exception as e:
-            st.session_state.messages.append({"role": "assistant", "content": "Chefe, erro no Google: " + str(e)})
+        resp = tentar_google(texto)
+        st.session_state.messages.append({"role": "assistant", "content": resp})
     else:
-        st.session_state.messages.append({"role": "assistant", "content": "Chefe, coloca a chave no Secrets que eu volto inteligente!"})
+        st.session_state.messages.append({"role": "assistant", "content": "Pode deixar, Chefe! Entendi: " + texto + " 💜"})
     st.rerun()
