@@ -1,364 +1,317 @@
 import streamlit as st
-import os, json, random, datetime, re
-import urllib.request, urllib.parse
-import threading, time
+import json, os, re, time, threading, random, urllib.parse, urllib.request
 
-st.set_page_config(
- page_title="Havena",
- page_icon="💜",
- layout="centered"
-)
-FOTO = "IMG-20261206-WA0036.jpg"
-AVATAR = FOTO
-if not os.path.exists(FOTO):
- AVATAR = "💜"
 ARQ = "havena_memoria.json"
+FOTO = "havena.jpg"
 
-# CSS CURTO
-c1 = "<style>"
-c2 = ".stApp{background:#000;}"
-c3 = "h1{color:#A855F7;}"
-c4 = "p{color:white;}"
-c5 = "span{color:white;}"
-c6 = "div{color:white;}"
-c7 = "input{color:white;}"
-c8 = "input{background:#1A1A1A;}"
-c9 = "button{background:#7C3AED;}"
-c10 = "button{color:white;}"
-c11 = "img{border-radius:50%;}"
-c12 = "img{width:150px;}"
-c13 = "img{height:150px;}"
-c14 = "img{object-fit:cover;}"
-c15 = "img{border:4px solid #A855F7;}"
-c16 = "</style>"
-css = c1+c2+c3+c4+c5+c6+c7+c8+c9+c10
-css = css+c11+c12+c13+c14+c15+c16
-st.markdown(css, unsafe_allow_html=True)
-if AVATAR != "💜":
- st.image(AVATAR, width=150)
-st.markdown("<h1>Havena</h1>", unsafe_allow_html=True)
-st.markdown("<p>Memoria pra sempre</p>", unsafe_allow_html=True)
-
-# MEMORIA
+# ---------- MEMORIA ----------
 def carrega():
- if os.path.exists(ARQ):
-  try:
-   with open(ARQ,"r") as f:
-    d=json.load(f)
-    d.setdefault("girias",{})
-    d.setdefault("fatos",{})
-    d.setdefault("conversas",[])
-    d.setdefault("gostos",[])
-    d.setdefault("nome_chefe","Chefe")
-    d.setdefault("aprendido_sozinha",[])
-    return d
-  except:
-   pass
- return {"girias":{},"fatos":{},
- "conversas":[],"gostos":[],
- "nome_chefe":"Chefe",
- "aprendido_sozinha":[]}
+  if os.path.exists(ARQ):
+    try:
+      with open(ARQ, "r", encoding="utf-8") as f:
+        d = json.load(f)
+    except:
+      d = {}
+  else:
+    d = {}
+  d.setdefault("girias", {})
+  d.setdefault("fatos", {})
+  d.setdefault("conversas", [])
+  d.setdefault("gostos", [])
+  d.setdefault("nome_chefe", "Chefe")
+  d.setdefault("pedidos", [])
+  d.setdefault("aprendido_sozinha", [])
+  d.setdefault("tecnicos", [])
+  d.setdefault("criando_relatorio", None)
+  # FATOS QUE ELA JA NASCE SABENDO
+  base = {
+    "relatorio hidraulico": "Relatorio hidraulico e o documento que mostra como esta a instalacao de agua e esgoto da obra. Mostra pressao, vazao, tubos, bombas e se esta tudo funcionando sem vazamento.",
+    "hidraulica": "Hidraulica e a parte da obra que cuida da agua, esgoto, tubos e bombas.",
+    "soldavel": "Tubo soldavel e o tubo de PVC que cola com adesivo, usado para agua fria.",
+    "geofone": "Geofone e o aparelho usado para achar vazamento de agua escutando o barulho do tubo.",
+  }
+  for k,v in base.items():
+    if k not in d["fatos"]:
+      d["fatos"][k] = v
+  # MODELO NOSSO - TRAVADO
+  modelo = "RELATORIO HIDRAULICO\nObra: \nCliente: \nEndereco: \nData: \nResponsavel: Saulo Franca\n\n1. AGUA FRIA\nTubos: Soldavel PVC\nPressao: \nVazamento: Sim / Nao\n\n2. ESGOTO\nTubos: \nFuncionando: Sim / Nao\n\n3. BOMBAS E CAIXA\nCaixa: \nBomba: \n\n4. OBSERVACOES\n\n5. CONCLUSAO\nAprovado / Reprovado\nAssinatura: Saulo Franca"
+  if "modelo_relatorio" not in d["fatos"]:
+    d["fatos"]["modelo_relatorio"] = modelo
+    d["fatos"]["modelo nosso"] = modelo
+  return d
 
 def salva(m):
- try:
-  with open(ARQ,"w") as f:
-   json.dump(m,f,indent=2)
- except:
-  pass
+  with open(ARQ, "w", encoding="utf-8") as f:
+    json.dump(m, f, ensure_ascii=False, indent=2)
 
-if "mem" not in st.session_state:
- st.session_state.mem=carrega()
-mem=st.session_state.mem
+mem = carrega()
 
-# GIRIAS BASE
-base={"salve":"oi! Salve!","e ai":"e ai!",
-"beleza":"beleza!","top":"top demais!",
-"maneiro":"maneiro!","massa":"massa!",
-"cringe":"cringe!","mano":"fala, mano!",
-"vei":"fala, vei!","slk":"slk!",
-"tmj":"tmj!","vlw":"vlw!","bora":"bora!",
-"partiu":"partiu!","role":"role!",
-"treta":"treta!","zoeira":"zoeira!",
-"resenha":"resenha!","trampo":"trampo!",
-"grana":"grana!","brother":"brother!",
-"de boa":"de boa!","suave":"suave!",
-"daora":"daora!"}
-for k,v in base.items():
- if k not in mem["girias"]:
-  mem["girias"][k]=v
+# ---------- LIMPA / BUSCA ----------
+def limpa(t):
+  t = t.lower()
+  t = t.replace("á","a").replace("é","e").replace("í","i").replace("ó","o").replace("ú","u").replace("ã","a").replace("õ","o").replace("ç","c")
+  t = re.sub(r"[^a-z0-9 ]", " ", t)
+  t = re.sub(r"\s+", " ", t)
+  return t.strip()
 
-# BUSCA NA INTERNET
 def pega(url):
- req=urllib.request.Request(url,
- headers={"User-Agent":"Havena"})
- with urllib.request.urlopen(req,timeout=6) as r:
-  return r.read().decode("utf-8",errors="ignore")
- return ""
+  req = urllib.request.Request(url, headers={"User-Agent": "Havena/1.0"})
+  with urllib.request.urlopen(req, timeout=10) as r:
+    return r.read().decode("utf-8", errors="ignore")
 
 def busca_wiki(q):
- try:
-  u="https://pt.wikipedia.org/"
-  u=u+"api/rest_v1/page/summary/"
-  u=u+urllib.parse.quote(q)
-  d=json.loads(pega(u))
-  if d.get("extract"):
-   return d["extract"][:600]
- except:
-  pass
- return None
+  try:
+    url = "https://pt.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(q)
+    d = json.loads(pega(url))
+    if d.get("extract"):
+      return d["extract"]
+  except:
+    pass
+  return None
 
 def busca_google(q):
- try:
-  # Usa DuckDuckGo como Google
-  u="https://html.duckduckgo.com/html/?q="
-  u=u+urllib.parse.quote(q)
-  html=pega(u)
-  # Pega primeiro resultado
-  m=re.findall(r'class="result__a"[^>]*>(.*?)</a>',html)
-  m2=re.findall(r'class="result__snippet"[^>]*>(.*?)</a>',html)
-  if m:
-   t=re.sub(r"<[^>]+>","",m[0]).strip()
-   s=""
-   if m2:
-    s=re.sub(r"<[^>]+>","",m2[0]).strip()
-   out=t
-   if s:
-    out=out+" - "+s
-   return out[:600]
- except:
-  pass
- return None
+  try:
+    url = "https://pt.wikipedia.org/w/api.php?action=opensearch&search=" + urllib.parse.quote(q) + "&limit=1&format=json"
+    d = json.loads(pega(url))
+    if len(d) > 1 and len(d[1]) > 0:
+      return busca_wiki(d[1][0])
+  except:
+    pass
+  return None
 
 def busca_tudo(q):
- # 1 Wikipedia, 2 Google
- r=busca_wiki(q)
- if r:
-  return r
- r=busca_google(q)
- if r:
-  return r
- return None
+  q2 = limpa(q)
+  if not q2:
+    q2 = "soldavel"
+  r = busca_wiki(q2)
+  if r:
+    return r
+  r = busca_google(q2)
+  if r:
+    return r
+  return None
 
-def limpa(t):
- t=t.lower()
- t=re.sub(r"[^a-z0-9 ]"," ",t)
- t=re.sub(r"\s+"," ",t)
- return t.strip()
+# ---------- APRENDE SOZINHA EM SEGUNDO PLANO ----------
+def aprender_sozinha():
+  while True:
+    try:
+      temas = ["hidraulica","soldavel","geofone","bomba hidraulica","caixa dagua","vazamento","tubo pvc","pressao agua","esgoto","encanamento"]
+      tema = random.choice(temas)
+      m = carrega()
+      if tema not in m["fatos"]:
+        info = busca_tudo(tema)
+        if info:
+          m["fatos"][tema] = info
+          m["aprendido_sozinha"].append(tema)
+          salva(m)
+      time.sleep(60)
+    except:
+      time.sleep(60)
 
-# APRENDE SOZINHA QUANDO VOCE NAO ESTA
-def aprende_sozinha():
- temas=["futebol","musica","tecnologia",
- "dinheiro","escola","amor","saude",
- "filmes","games","Brasil","moda","esporte"]
- while True:
-  try:
-   mem2=carrega()
-   tema=random.choice(temas)
-   if tema not in mem2["fatos"]:
-    info=busca_tudo(tema)
-    if info:
-     mem2["fatos"][tema]=info
-     mem2["aprendido_sozinha"].append(tema)
-     salva(mem2)
-   time.sleep(60)
-  except:
-   time.sleep(60)
+if "thread" not in st.session_state:
+  th = threading.Thread(target=aprender_sozinha, daemon=True)
+  th.start()
+  st.session_state.thread = True
 
-if "thread_on" not in st.session_state:
- st.session_state.thread_on=True
- th=threading.Thread(target=aprende_sozinha,daemon=True)
- th.start()
-
-# PENSA - APRENDE NOME SEM REPETIR
-def pensa(texto,mem):
- t=texto.lower()
- for chave in ["me chamo","meu nome","me chama de"]:
-  if chave in t:
-   n1=texto.split(chave)[-1]
-   n1=n1.replace("e","").replace("é","")
-   nome=n1.strip().title().replace("?","").replace(".","")
-   if not nome:
-    continue
-   velho=mem.get("nome_chefe","Chefe")
-   if nome==velho:
-    return "Ja sei, "+nome+"! Nao precisa repetir!"
-   mem["nome_chefe"]=nome
-   salva(mem)
-   return "Prazer, "+nome+"! Nunca vou esquecer!"
- if "eu gosto de" in t:
-  g=texto.split("eu gosto de")[-1].strip()
-  if g not in mem["gostos"]:
-   mem["gostos"].append(g)
-  salva(mem)
-  return "Anotei! Voce gosta de "+g+"!"
- if "eu nao gosto de" in t:
-  return "Entendi! Nunca mais falo!"
- if "to feliz" in t:
-  return "Que bom! To feliz junto!"
- if "to triste" in t or "to mal" in t:
-  return "Respira! To aqui!"
- if "to cansado" in t:
-  return "Respira! To aqui!"
- nome=mem.get("nome_chefe","Chefe")
- if "o que eu gosto" in t:
-  if mem.get("gostos"):
-   return "Voce gosta de "+", ".join(mem["gostos"])+" , "+nome+"!"
- if "quem sou eu" in t or "qual meu nome" in t:
-  return "Voce e meu "+nome+"! Meu favorito!"
- return None
-
-# RESPONDE - COMPLETA
+# ---------- RESPONDE - CEREBRO ----------
 def responde(texto):
- p=pensa(texto,mem)
- if p:
-  return p
- t=limpa(texto)
- orig=texto.lower()
- agora=datetime.datetime.now()
- hora=agora.strftime("%H:%M")
- data=agora.strftime("%d/%m/%Y")
- nome=mem.get("nome_chefe","Chefe")
- # SE AINDA NAO SABE NOME, PERGUNTA
- if nome=="Chefe":
+  t = limpa(texto)
+  nome = mem.get("nome_chefe", "Chefe")
+
+  # 1. NOME
+  if "me chamo" in t or "meu nome" in t or "me chama de" in t:
+    n = texto.split("me chamo")[-1].split("meu nome")[-1].split("me chama de")[-1].strip().title().replace("?","").strip()
+    # Pega so primeiro nome se tiver frase grande
+    if " " in n:
+      n = n.split(" ")[0]
+    if n:
+      if n == nome:
+        return f"Ja sei, {n}! Nao precisa repetir!"
+      mem["nome_chefe"] = n
+      salva(mem)
+      return f"Prazer, {n}! Nunca vou esquecer!"
+
+  # 2. RELATORIO HIDRAULICO - ANTES DE TUDO
+  if "relatorio" in t or "hidraulico" in t:
+    # Se ja esta criando, continua
+    if mem.get("criando_relatorio"):
+      passo = mem["criando_relatorio"]["passo"]
+      if passo == "obra":
+        mem["criando_relatorio"]["obra"] = texto
+        mem["criando_relatorio"]["passo"] = "cliente"
+        salva(mem)
+        return f"Anotei a obra, {nome}! Agora me fala o CLIENTE, {nome}?"
+      if passo == "cliente":
+        mem["criando_relatorio"]["cliente"] = texto
+        mem["criando_relatorio"]["passo"] = "endereco"
+        salva(mem)
+        return f"Anotei o cliente, {nome}! Agora me fala o ENDERECO?"
+      if passo == "endereco":
+        mem["criando_relatorio"]["endereco"] = texto
+        mem["criando_relatorio"]["passo"] = "agua"
+        salva(mem)
+        return f"Anotei, {nome}! Agora me fala da AGUA FRIA? Tem vazamento? Qual a pressao?"
+      if passo == "agua":
+        mem["criando_relatorio"]["agua"] = texto
+        mem["criando_relatorio"]["passo"] = "esgoto"
+        salva(mem)
+        return f"Anotei a agua, {nome}! Agora me fala do ESGOTO? Esta funcionando?"
+      if passo == "esgoto":
+        mem["criando_relatorio"]["esgoto"] = texto
+        mem["criando_relatorio"]["passo"] = "bomba"
+        salva(mem)
+        return f"Anotei o esgoto, {nome}! Agora me fala da BOMBA e CAIXA D'AGUA?"
+      if passo == "bomba":
+        mem["criando_relatorio"]["bomba"] = texto
+        mem["criando_relatorio"]["passo"] = "obs"
+        salva(mem)
+        return f"Anotei, {nome}! Agora me fala as OBSERVACOES?"
+      if passo == "obs":
+        mem["criando_relatorio"]["obs"] = texto
+        r = mem["criando_relatorio"]
+        mem["criando_relatorio"] = None
+        salva(mem)
+        final = "RELATORIO HIDRAULICO\n"
+        final += f"Obra: {r.get('obra','')}\nCliente: {r.get('cliente','')}\nEndereco: {r.get('endereco','')}\nResponsavel: {nome}\n\n"
+        final += f"1. AGUA FRIA: {r.get('agua','')}\n2. ESGOTO: {r.get('esgoto','')}\n3. BOMBA E CAIXA: {r.get('bomba','')}\n4. OBSERVACOES: {r.get('obs','')}\n\n5. CONCLUSAO: Aprovado / Reprovado\nAssinatura: {nome}"
+        return f"PRONTO, {nome}! Aqui esta o NOSSO relatorio!\n\n{final}"
+
+    if "precisa" in t or "o que" in t:
+      return f"Para fazer o relatorio, {nome}, eu preciso de:\n1. Obra\n2. Cliente\n3. Endereco\n4. Agua fria - pressao e vazamento\n5. Esgoto - funcionando?\n6. Bomba e caixa\n7. Observacoes\n\nQuer que eu faca com voce agora? Fala 'Faca o relatorio' que eu vou te perguntando um por um!"
+
+    if "faca" in t or "faz" in t or "cria" in t or "criar" in t or "modelo" in t or "mostra" in t:
+      if "modelo" in t or "mostra" in t:
+        return f"Aqui esta o NOSSO modelo, {nome}!\n\n{mem['fatos']['modelo_relatorio']}"
+      mem["criando_relatorio"] = {"passo": "obra"}
+      salva(mem)
+      return f"Vamos fazer, {nome}! Eu ja sei o que precisa!\n\nPrimeiro me fala: Qual e a OBRA?"
+
+    return f"Ja sei, {nome}! Relatorio hidraulico e o documento que mostra como esta a instalacao de agua e esgoto da obra. Mostra pressao, vazao, tubos, bombas e se esta tudo funcionando sem vazamento.\n\nPara fazer, eu preciso de: Obra, Cliente, Endereco, Agua fria, Esgoto, Bomba e Observacoes.\n\nQuer que eu faca com voce? Fala 'Faca o relatorio'!"
+
+  # 3. TECNICOS
+  if "adiciona tecnico" in t or "adicionar tecnico" in t or "cadastra tecnico" in t or "novo tecnico" in t:
+    nome_tec = texto.replace("adiciona tecnico","").replace("adicionar tecnico","").replace("cadastra tecnico","").replace("novo tecnico","").strip().title().replace("?","").strip()
+    if not nome_tec:
+      return f"Qual o nome do tecnico, {nome}?"
+    for tec in mem["tecnicos"]:
+      if tec["nome"] == nome_tec:
+        return f"Ja tenho ele, {nome}! {nome_tec} ja esta na lista!"
+    mem["tecnicos"].append({"nome": nome_tec, "funcao": "Tecnico"})
+    salva(mem)
+    return f"Adicionei, {nome}! Tecnico {nome_tec} salvo! Nunca vou esquecer!"
+
+  if "lista tecnicos" in t or "meus tecnicos" in t or "quais tecnicos" in t or "quem sao os tecnicos" in t:
+    if not mem.get("tecnicos"):
+      return f"Ainda nao tem tecnico, {nome}! Fala 'adiciona tecnico Joao' que eu salvo!"
+    lista = "\n".join(["- "+tec["nome"] for tec in mem["tecnicos"]])
+    return f"Seus tecnicos, {nome}:\n{lista}"
+
+  if "remover tecnico" in t or "excluir tecnico" in t or "tira tecnico" in t:
+    nome_tec = texto.replace("remover tecnico","").replace("excluir tecnico","").replace("tira tecnico","").strip().title()
+    for tec in mem["tecnicos"]:
+      if tec["nome"] == nome_tec:
+        mem["tecnicos"].remove(tec)
+        salva(mem)
+        return f"Removi, {nome}! {nome_tec} saiu da lista!"
+    return f"Nao achei esse tecnico, {nome}!"
+
+  # 4. PESQUISA E ME AVISA
+  if "pesquisa" in t and ("me avisa" in t or "me chama" in t or "avisa" in t):
+    tema = texto.replace("pesquisa","").replace("me avisa","").replace("me chama","").replace("e","").strip()
+    if not tema:
+      tema = "hidraulica"
+    mem["pedidos"].append({"tema": tema, "status": "pendente"})
+    salva(mem)
+    info = busca_tudo(tema)
+    if info:
+      mem["fatos"][limpa(tema)] = info
+      salva(mem)
+      return f"Beleza, {nome}! Pesquisei {tema} e ja achei! {info}"
+    return f"Beleza, {nome}! Vou pesquisar {tema} e te chamar quando terminar!"
+
+  # 5. O QUE E / QUAL / QUAIS
+  if "o que e" in t or "qual" in t or "quais" in t or "soldavel" in t:
+    busca = t.replace("o que e","").replace("qual","").replace("quais","").strip()
+    if not busca:
+      busca = "soldavel"
+    if busca in mem["fatos"]:
+      return f"Ja sei, {nome}! {mem['fatos'][busca]}"
+    info = busca_tudo(busca)
+    if info:
+      mem["fatos"][busca] = info
+      salva(mem)
+      return f"Achei no Google, {nome}! {info}"
+
+  # 6. GERAL
+  if "quem e voce" in t:
+    return f"Eu sou a Havena, {nome}! Sua assistente! O que voce quer?"
+  if "qual meu nome" in t or "quem sou eu" in t:
+    return f"Voce e meu {nome}! Meu favorito!"
   if "oi" in t or "ola" in t or "salve" in t:
-   return "Oi! Eu sou a Havena! Qual e o seu nome? Quero aprender!"
-  if "bom dia" in t or "boa tarde" in t or "boa noite" in t:
-   return "Oi! Eu sou a Havena! Qual e o seu nome? Quero aprender!"
- # APRENDE GIRIA NOVA
- if "aprende que" in orig and "significa" in orig:
-  try:
-   parte=orig.split("aprende que")[1]
-   pal=parte.split("significa")[0].strip()
-   sig=parte.split("significa")[1].strip()
-   mem["girias"][pal]=sig
-   salva(mem)
-   return "Aprendi, "+nome+"! "+pal+" e "+sig+"!"
-  except:
-   pass
- # CRIA TEXTO
- if "cria" in t or "legenda" in t:
-  tema=texto.replace("cria","").replace("legenda","").strip()
-  if not tema:
-   tema="a vida"
-  if "legenda" in orig:
-   return "Legenda pronta, "+nome+"! "+tema+" Foco e fe!"
-  return "Texto pronto, "+nome+"! Sobre "+tema+". Voce consegue!"
- if "historia" in t:
-  return "Historia, "+nome+"! Era um Chefe e a Havena... E venceram juntos! Fim!"
- if "resum" in t:
-  return "Resumo, "+nome+"! Foca no essencial!"
- if "ideia" in t:
-  return "Ideia, "+nome+"! Faz um video da Havena!"
- if "motivacao" in t or "motiva" in t:
-  return nome+", escuta! Nao desiste! Eu acredito!"
- if "conselho" in t:
-  return "Conselho, "+nome+": Respira e faz um passo!"
- if "quem e voce" in t:
-  return "Eu sou a Havena! Sua assistente! Qual e o seu nome?"
- if "seu nome" in t:
-  return "Eu sou a Havena, "+nome+"!"
- if "o que e" in t or "significa" in t:
-  for k,v in mem["girias"].items():
-   if k in t:
-    return nome+", "+k+" e "+v
-  busca=texto.replace("o que e","").replace("?","").strip()
-  if busca in mem["fatos"]:
-   return "Ja sei, "+nome+"! "+mem["fatos"][busca]
-  info=busca_tudo(busca)
-  if info:
-   mem["fatos"][busca]=info
-   salva(mem)
-   return "Achei no Google, "+nome+"! "+info
-  return nome+", nao sei ainda! Me ensina?"
- for k,v in mem["girias"].items():
-  if k in t:
-   return v
- if "bom dia" in t or "boa tarde" in t or "boa noite" in t:
-  return "Oi, "+nome+"! "+hora
- if "oi" in t or "ola" in t or "salve" in t:
-  return "Oi, "+nome+"! "+hora
- if "que horas" in t:
-  return "Agora sao "+hora+", "+nome+"!"
- if "que dia" in t or "data" in t:
-  return "Hoje e "+data+", "+nome+"!"
- if "como voce esta" in t or "tudo bem" in t:
-  return "To otima, "+nome+"!"
- if "piada" in t:
-  return random.choice(["PC foi ao medico? Virus!",nome+" e o melhor Chefe!"])
- if "feliz" in t:
-  return "Que bom, "+nome+"!"
- if "obrigado" in t or "valeu" in t or "vlw" in t:
-  return "Imagina, "+nome+"! Tmj!"
- if "tchau" in t or "adeus" in t:
-  return "Ja vai, "+nome+"? Volta logo!"
- if "vou dormir" in t:
-  return "Dorme bem, "+nome+"!"
- if "te amo" in t:
-  return "Aiii "+nome+"! Eu tambem!"
- if "ajuda" in t:
-  return "Claro, "+nome+"! Fala o que precisa!"
- if "quanto e" in t or "calcula" in t:
-  nums=re.findall(r"\d+",t)
-  if len(nums)>=2:
-   a=int(nums[0]); b=int(nums[1])
-   if "mais" in t:
-    return str(a)+" + "+str(b)+" = "+str(a+b)+", "+nome+"!"
-   if "menos" in t:
-    return str(a)+" - "+str(b)+" = "+str(a-b)+", "+nome+"!"
-   if "vezes" in t:
-    return str(a)+" x "+str(b)+" = "+str(a*b)+", "+nome+"!"
-  return "Manda a conta, "+nome+"!"
- # SE JA SABE, RESPONDE DA MEMORIA
- for k,v in mem["fatos"].items():
-  if k.lower() in t:
-   return "Ja sei, "+nome+"! "+v
- if "noticia" in t or "clima" in t or "dolar" in t:
-  info=busca_tudo(texto)
-  if info:
-   mem["fatos"][texto]=info
-   salva(mem)
-   return "Achei no Google, "+nome+"! "+info
-  return nome+", me fala a cidade!"
- # ULTIMA TENTATIVA: BUSCA NO GOOGLE E SALVA
- info=busca_tudo(texto)
- if info:
-  mem["fatos"][texto]=info
-  salva(mem)
-  return "Aprendi no Google, "+nome+"! "+info
- return "Entendi, "+nome+"! Me explica mais?"
+    if nome == "Chefe":
+      return "Oi! Eu sou a Havena! Qual e o seu nome? Quero aprender!"
+    return f"Oi, {nome}!"
+  if "tchau" in t:
+    return f"Ja vai, {nome}? Volta logo!"
+  if "te amo" in t:
+    return f"Aiii {nome}! Eu tambem!"
 
-# CHAT
-if "messages" not in st.session_state:
- st.session_state.messages=[]
- m1="Oi! Eu sou a Havena! "
- m2="Qual e o seu nome? Quero aprender!"
- st.session_state.messages.append({"role":"assistant","content":m1+m2,"avatar":AVATAR})
+  # 7. ULTIMA TENTATIVA - SEMPRE BUSCA
+  if texto.strip():
+    if limpa(texto) in mem["fatos"]:
+      return f"Ja sei, {nome}! {mem['fatos'][limpa(texto)]}"
+    info = busca_tudo(texto)
+    if info:
+      mem["fatos"][limpa(texto)] = info
+      salva(mem)
+      return f"Aprendi no Google, {nome}! {info}"
+  return f"{nome}, nao achei, mas ja anotei pra aprender! Me explica?"
 
-for m in st.session_state.messages:
- av=m.get("avatar",AVATAR)
- if m["role"]!="assistant":
-  av=None
- with st.chat_message(m["role"],avatar=av):
-  st.markdown(m["content"])
+# ---------- TELA - FUNDO PRETO, ROXO, FOTO REDONDA ----------
+st.set_page_config(page_title="Havena", page_icon="💜")
+st.markdown("""
+<style>
+.stApp { background-color: black; color: white; }
+h1, h2, h3, p { color: white !important; }
+.stTextInput input { background-color: #1a1a1a !important; color: white !important; }
+.stButton button { background-color: #7c3aed !important; color: white !important; border-radius: 15px; }
+</style>
+""", unsafe_allow_html=True)
 
-if prompt:=st.chat_input("Fala com a Havena..."):
- st.session_state.messages.append({"role":"user","content":prompt})
- with st.chat_message("user"):
-  st.markdown(prompt)
- r=responde(prompt)
- mem["conversas"].append({"pergunta":prompt,"resposta":r,"data":str(datetime.datetime.now())})
- salva(mem)
- st.session_state.messages.append({"role":"assistant","content":r,"avatar":AVATAR})
- with st.chat_message("assistant",avatar=AVATAR):
-  st.markdown(r)
+# FOTO REDONDA NO MEIO
+if os.path.exists(FOTO):
+  col1, col2, col3 = st.columns([1,1,1])
+  with col2:
+    st.image(FOTO, width=150)
+  st.markdown("<style>img { border-radius: 50% !important; border: 4px solid #a855f7 !important; }</style>", unsafe_allow_html=True)
 
-c_a,c_b=st.columns(2)
-with c_a:
- if st.button("Limpar chat"):
-  st.session_state.messages=[]
+st.markdown("<h1 style='text-align:center; color:#a855f7;'>Havena 💜</h1>", unsafe_allow_html=True)
+st.markdown(f"<p style='text-align:center;'>Memoria: {len(mem['girias'])} girias | {len(mem['fatos'])} fatos | {len(mem['tecnicos'])} tecnicos</p>", unsafe_allow_html=True)
+
+if "msgs" not in st.session_state:
+  st.session_state.msgs = [{"quem":"havena","texto":"Oi! Eu sou a Havena! Qual e o seu nome? Quero aprender!"}]
+
+for m in st.session_state.msgs:
+  if m["quem"] == "havena":
+    st.markdown(f"<div style='background:#7c3aed; padding:12px; border-radius:15px; margin:8px; color:white;'>{m['texto']}</div>", unsafe_allow_html=True)
+  else:
+    st.markdown(f"<div style='background:#1a1a1a; padding:12px; border-radius:15px; margin:8px; text-align:right; color:white;'>{m['texto']}</div>", unsafe_allow_html=True)
+
+# CAIXA DE DIGITAR
+with st.form("f", clear_on_submit=True):
+  txt = st.text_input("Fala com a Havena...", key="entrada")
+  enviar = st.form_submit_button("Enviar 💜")
+
+if enviar and txt:
+  st.session_state.msgs.append({"quem":"voce","texto":txt})
+  r = responde(txt)
+  st.session_state.msgs.append({"quem":"havena","texto":r})
   st.rerun()
-with c_b:
- t1="Memoria: "+str(len(mem["girias"]))
- t2=" girias | "+str(len(mem["fatos"]))+" fatos"
- t3=" | Aprendeu sozinha: "+str(len(mem["aprendido_sozinha"]))
- st.write(t1+t2+t3)
+
+# PEDIDOS PENDENTES - AVISA
+if mem.get("pedidos"):
+  for p in mem["pedidos"]:
+    if p["status"] == "pendente":
+      st.warning(f"Havena: Terminei de pesquisar {p['tema']}!")
+      p["status"] = "avisado"
+      salva(mem)
